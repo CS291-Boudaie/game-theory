@@ -1,0 +1,120 @@
+name: Autograding Tests
+'on': push
+permissions:
+  checks: write
+  actions: read
+  contents: read
+jobs:
+  run-autograding-tests:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-classroom[bot]'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # ============================================================
+      # Strictly Dominated Strategies (15 pts)
+      # Easier — identify strategies that are always worse
+      # ============================================================
+      - name: Strictly Dominated Strategies
+        id: strictly-dominated
+        uses: classroom-resources/autograding-command-grader@v1
+        with:
+          test-name: Strictly Dominated Strategies
+          setup-command: pip install --quiet -r requirements.txt
+          command: python -m unittest -k "test_strictly_dominated" test_game_theory
+          timeout: 30
+          max-score: 15
+
+      # ============================================================
+      # IESDS (15 pts)
+      # Builds on dominated — iteratively eliminate
+      # ============================================================
+      - name: IESDS
+        id: iesds
+        uses: classroom-resources/autograding-command-grader@v1
+        with:
+          test-name: IESDS
+          setup-command: pip install --quiet -r requirements.txt
+          command: python -m unittest -k "test_iesds" test_game_theory
+          timeout: 30
+          max-score: 15
+
+      # ============================================================
+      # Pure Nash Equilibria (30 pts)
+      # Both methods (deviation check + best response) + performance
+      # ============================================================
+      - name: Pure Nash Equilibria
+        id: pure-nash
+        uses: classroom-resources/autograding-command-grader@v1
+        with:
+          test-name: Pure Nash Equilibria
+          setup-command: pip install --quiet -r requirements.txt
+          command: python -m unittest -k "test_pure_nash" -k "test_best_response" test_game_theory
+          timeout: 30
+          max-score: 30
+
+      # ============================================================
+      # Mixed Nash Equilibrium 2x2 (20 pts)
+      # Hardest — solve indifference equations
+      # ============================================================
+      - name: Mixed Nash Equilibrium 2x2
+        id: mixed-nash
+        uses: classroom-resources/autograding-command-grader@v1
+        with:
+          test-name: Mixed Nash Equilibrium 2x2
+          setup-command: pip install --quiet -r requirements.txt
+          command: python -m unittest -k "test_mixed_nash_equilibrium_2x2" test_game_theory
+          timeout: 30
+          max-score: 20
+
+      # ============================================================
+      # Expected Payoff / get_payoff (20 pts)
+      # Compute expected payoffs from mixed strategies
+      # ============================================================
+      - name: Expected Payoff (Pure Strategies)
+        id: payoff-pure
+        uses: classroom-resources/autograding-command-grader@v1
+        with:
+          test-name: Expected Payoff (Pure Strategies)
+          setup-command: pip install --quiet -r requirements.txt
+          command: python -m unittest -k "test_get_payoff_pure_strategies" test_game_theory
+          timeout: 30
+          max-score: 5
+
+      - name: Expected Payoff (Uniform Mix)
+        id: payoff-uniform
+        uses: classroom-resources/autograding-command-grader@v1
+        with:
+          test-name: Expected Payoff (Uniform Mix)
+          setup-command: pip install --quiet -r requirements.txt
+          command: python -m unittest -k "test_get_payoff_uniform_mix" test_game_theory
+          timeout: 30
+          max-score: 5
+
+      - name: Expected Payoff (Mixed NE)
+        id: payoff-mixed-ne
+        uses: classroom-resources/autograding-command-grader@v1
+        with:
+          test-name: Expected Payoff (Mixed NE)
+          setup-command: pip install --quiet -r requirements.txt
+          command: python -m unittest -k "test_get_payoff_mixed_nash_equilibrium" test_game_theory
+          timeout: 30
+          max-score: 10
+
+      # ============================================================
+      # Autograding Reporter
+      # ============================================================
+      - name: Autograding Reporter
+        uses: classroom-resources/autograding-grading-reporter@v1
+        env:
+          STRICTLY-DOMINATED_RESULTS: "${{steps.strictly-dominated.outputs.result}}"
+          IESDS_RESULTS: "${{steps.iesds.outputs.result}}"
+          PURE-NASH_RESULTS: "${{steps.pure-nash.outputs.result}}"
+          MIXED-NASH_RESULTS: "${{steps.mixed-nash.outputs.result}}"
+          PAYOFF-PURE_RESULTS: "${{steps.payoff-pure.outputs.result}}"
+          PAYOFF-UNIFORM_RESULTS: "${{steps.payoff-uniform.outputs.result}}"
+          PAYOFF-MIXED-NE_RESULTS: "${{steps.payoff-mixed-ne.outputs.result}}"
+        with:
+          runners: >-
+            strictly-dominated,iesds,pure-nash,mixed-nash,payoff-pure,payoff-uniform,payoff-mixed-ne
